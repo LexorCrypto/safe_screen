@@ -23,6 +23,9 @@ screen from static burn-in with a dark Matrix-stream overlay after local inactiv
 
 Global skills, loaded **if available**:
 
+- **git-sync-start** — session-start GitHub sync (Workflow step 1): git fetch, ff-only
+  pull when safe, report-only otherwise, then surface the pinned 📌 CONTEXT + 🔄 STATE
+  singletons. Pure git+gh; identical on Mac and infra-VPS.
 - **close-session** — capability-aware close-out; gates on a Codex audit of every session
   commit; maintains `STATUS.md` (the backlog — `task_mode=local_status`); session reports
   under `docs/operations/sessions/`; LightRAG/Supabase sync.
@@ -32,13 +35,22 @@ Global skills, loaded **if available**:
 
 ### 🔄 Workflow
 
-1. **Context**: query **LightRAG** (`safe-screen`); read `CLAUDE.md` + `STATUS.md`.
-2. **Implement**: branch from `origin/main`; scoped changes.
-3. **Local gates**: `swift build` + `swift test`.
-4. **Codex audit gate**: read-only `codex exec "<prompt>" </dev/null` until `VERDICT: SHIP`.
-5. **Ship**: PR → `main`, CI green, squash-merge; release (codesign + DMG) via `scripts/`
+1. **Sync from GitHub (session start).** *Before anything else* — the same repo is now
+   driven from both the Mac and the infra-VPS (Telegram → Hermes), and GitHub is the
+   single source of truth. Run `git fetch origin`; **on the default branch with a clean
+   tree** → `git pull --ff-only`. In **any** other case — dirty tree, feature branch,
+   detached HEAD, no upstream, shallow clone, linked worktree, submodule/LFS, or an
+   untracked-file conflict — **report** the ahead/behind + working state and do **not**
+   auto-merge. The **git-sync-start** skill performs exactly this and also surfaces the
+   pinned singletons; run it (or the equivalent above) at every start. Fetch again
+   before pushing; never force onto a shared branch.
+2. **Context**: query **LightRAG** (`safe-screen`); read `CLAUDE.md` + `STATUS.md`.
+3. **Implement**: branch from `origin/main`; scoped changes.
+4. **Local gates**: `swift build` + `swift test`.
+5. **Codex audit gate**: read-only `codex exec "<prompt>" </dev/null` until `VERDICT: SHIP`.
+6. **Ship**: PR → `main`, CI green, squash-merge; release (codesign + DMG) via `scripts/`
    and the `.github/` workflows; bump `VERSION` + `CHANGELOG.md`.
-6. **Close-out**: invoke **close-session**.
+7. **Close-out**: invoke **close-session**.
 
 ### close-session policy
 
